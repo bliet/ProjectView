@@ -1,0 +1,20 @@
+[package]
+name = "ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+ammonia.workspace = true
+application.workspace = true
+dioxus.workspace = true
+domain.workspace = true
+pulldown-cmark.workspace = true
+rfd.workspace = true
+tokio.workspace = true
+
+
+[dev-dependencies]
+application.workspace = true
+domain.workspace = true

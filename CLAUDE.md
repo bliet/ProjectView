@@ -1,0 +1,68 @@
+# CLAUDE.md
+
+Guidance for Claude (and humans) working on this repository.
+
+## Project
+
+projectView is a desktop app written in Rust with Dioxus 0.7 (desktop). It lists every subfolder of a root folder as a project (left), shows the selected project's README rendered (right) and offers actions per project: configurable external tools ("In Visual Studio Code öffnen", "In MyGitTool öffnen" …) and "Im Dateimanager öffnen". The list shows the current branch and whether tracked files have changes. Targets: Arch Linux and Windows 11. The feature scope and its status live in [ROADMAP.md](ROADMAP.md).
+
+UI texts are German. Code, comments, commit messages and docs are English.
+
+## Architecture: Clean Architecture
+
+Dependencies point **inward only**:
+
+```
+app (binary "projectview", composition root)
+ ├── ui            (Dioxus, pulldown-cmark, ammonia, rfd)  ─┐
+ ├── infra-fs      (std::fs)                                ─┤
+ ├── infra-git     (git2)                                   ─┼──> application ──> domain
+ ├── infra-process (std::process, which, open)              ─┤
+ └── infra-config  (settings.json, directories)             ─┘
+```
+
+| Crate | Responsibility | May depend on |
+|---|---|---|
+| `crates/domain` | Pure types and rules: `Project`, `GitStatus`/`Head`, `Readme`/`ReadmeFormat`, `Tool` (+ `command_for` with the `{path}`/`{name}` placeholders), `LaunchCommand`, `Settings`, `split_args`/`join_args`, `matches_filter` | `std`, `thiserror`. **No I/O.** |
+| `crates/application` | Use cases (`ListProjects`, `LoadReadme`, `LoadGitStatus`, `LaunchTool`, `ManageSettings`, `default_tools`) and the **port traits** (`ProjectScanner`, `ReadmeSource`, `GitStatusReader`, `SettingsStore`, `SystemLauncher`), `PortError` | `domain` |
+| `crates/infra-fs` | `FsProjectScanner`, `FsReadmeSource` (README lookup; serving README images, never outside the project folder) | `application`, `domain` |
+| `crates/infra-git` | `Git2StatusReader`: branch / detached / unborn head, dirty = tracked changes (untracked files don't count). Uses `Repository::open`, never `discover` | `application`, `domain`, `git2` |
+| `crates/infra-process` | `ProcessLauncher`: resolves programs with `which` (PATHEXT on Windows, so `code` → `code.cmd`), starts them detached in the project folder, hides the console window on Windows; opens files/folders with `open` | `application`, `domain`, `which`, `open` |
+| `crates/infra-config` | `JsonSettingsStore` (`settings.json` in the user config dir), `config_dir()` | `application`, `domain`, `serde`, `directories` |
+| `crates/ui` | Dioxus components (`src/components`) and Dioxus-free view logic (`src/view`: app state, project list, settings draft, Markdown rendering and sanitizing, README asset URLs) | `application`, `domain`, `dioxus` |
+| `crates/app` | `main`: CLI (`projectview [ROOT]`), builds the adapters, injects them into the use cases, launches the UI | everything |
+
+Hard rules:
+- **No `git2` types outside `infra-git`. No Dioxus types outside `ui`'s `components` and `launch`.**
+- Port traits are **synchronous**. The UI runs use cases via `tokio::task::spawn_blocking` (`components::blocking`).
+- README HTML is always sanitized with `ammonia` before it reaches the web view. Relative images are served by the `readme-file` asset handler through `LoadReadme::file`, which refuses paths outside the project folder.
+- The list must appear before the Git states are known: they load afterwards, a few at a time, and results of an older load are dropped (`ProjectList::generation`).
+- The root folder from the command line is a session override; it is never written to the settings.
+
+## Commands
+
+```sh
+cargo build                                  # build all crates
+cargo run -p app -- ~/git                    # run the app (binary: projectview)
+cargo test --workspace                       # all tests
+cargo fmt --all --check                      # formatting (CI enforced)
+cargo clippy --workspace --all-targets -- -D warnings   # lints (CI enforced)
+scripts/package.sh                           # release package for this platform into dist/
+scripts/package-arch.sh                      # pacman package (.pkg.tar.zst) into dist/, on Arch
+```
+
+Run fmt, clippy and the tests before you consider a change done.
+
+## Testing
+
+**Source and tests live in separate places.** `crates/<crate>/src/` holds production code only; every test goes in `crates/<crate>/tests/`. No `#[cfg(test)] mod tests` blocks, no test-only visibility: tests use the public API.
+
+- **domain / application:** unit tests, TDD style; use cases are tested against hand-written fakes in `tests/common/`.
+- **infra-\*:** integration tests against temporary folders and repositories (`tempfile`, `git2`).
+- **ui:** logic lives in `ui::view` and is unit-tested there; components stay thin.
+
+## Conventions
+
+- Rust edition 2024, latest stable toolchain.
+- Errors: `thiserror` enums or `PortError` in domain, application and infra. `anyhow` only in `app`. No `unwrap()`/`expect()` outside tests unless an invariant makes failure impossible; document it.
+- Dependency versions are declared once in `[workspace.dependencies]`.

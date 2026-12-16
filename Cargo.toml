@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+# Internal crates
+domain = { path = "crates/domain" }
+application = { path = "crates/application" }
+infra-fs = { path = "crates/infra-fs" }
+infra-git = { path = "crates/infra-git" }
+infra-process = { path = "crates/infra-process" }
+infra-config = { path = "crates/infra-config" }
+ui = { path = "crates/ui" }
+
+# External crates
+ammonia = "4.2.3"
+anyhow = "1.0.104"
+directories = "6.0.0"
+dioxus = { version = "0.7.10", features = ["desktop"] }
+git2 = { version = "0.21.0", default-features = false, features = ["vendored-libgit2"] }
+open = "5.3.2"
+pulldown-cmark = { version = "0.13.4", default-features = false, features = ["html"] }
+rfd = "0.17.2"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tempfile = "3.27.0"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+which = "8"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

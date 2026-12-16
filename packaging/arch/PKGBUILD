@@ -1,0 +1,47 @@
+# An Arch Linux package built from the checkout this file lives in. Use
+# scripts/package-arch.sh, which sets the version and PROJECTVIEW_ROOT.
+pkgname=projectview
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="A desktop overview of your Git projects with their READMEs"
+arch=('x86_64' 'aarch64')
+license=('MIT')
+depends=(
+  'cairo'
+  'gcc-libs'
+  'gdk-pixbuf2'
+  'glib2'
+  'glibc'
+  'gtk3'
+  'wayland'
+  'webkit2gtk-4.1'
+  'xdotool'
+  'zlib'
+)
+makedepends=('cargo')
+# The release profile already uses LTO; makepkg's would also apply to the
+# vendored C libraries.
+options=('!lto' '!debug')
+
+_root="${PROJECTVIEW_ROOT:?set PROJECTVIEW_ROOT to the repository root}"
+
+build() {
+  cd "$_root"
+  CARGO_TARGET_DIR="$srcdir/target" cargo build --release --locked -p app
+}
+
+check() {
+  "$srcdir/target/release/projectview" --version
+}
+
+package() {
+  install -Dm755 "$srcdir/target/release/projectview" "$pkgdir/usr/bin/projectview"
+  install -Dm644 "$_root/packaging/projectview.desktop" \
+    "$pkgdir/usr/share/applications/projectview.desktop"
+  install -Dm644 "$_root/packaging/icons/projectview.svg" \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/projectview.svg"
+  install -Dm644 "$_root/packaging/icons/projectview.png" \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps/projectview.png"
+  install -Dm644 "$_root/README.md" "$pkgdir/usr/share/doc/projectview/README.md"
+  install -Dm644 "$_root/LICENSE" "$pkgdir/usr/share/licenses/projectview/LICENSE"
+}

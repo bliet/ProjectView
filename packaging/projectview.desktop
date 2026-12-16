@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=projectView
+Comment=Overview of your Git projects
+Exec=projectview %f
+Icon=projectview
+Terminal=false
+Categories=Development;

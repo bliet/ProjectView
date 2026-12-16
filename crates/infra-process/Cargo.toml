@@ -1,0 +1,15 @@
+[package]
+name = "infra-process"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+application.workspace = true
+domain.workspace = true
+open.workspace = true
+which.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

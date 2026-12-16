@@ -1,0 +1,63 @@
+# projectView
+
+A desktop overview of all your Git projects, written in Rust with Dioxus.
+
+> [!WARNING]
+> **This tool is developed by AI.** The code, tests and documentation are written by [Claude Code](https://claude.com/claude-code).
+
+Point it at a folder (e.g. `~/git`): every subfolder is a project.
+
+- **Left:** all projects with their current branch and a dot (●) when tracked files have uncommitted changes. A filter field narrows the list.
+- **Right:** the project's README, rendered like on GitHub (tables, task lists, alerts, images from the repository), and the actions for the project.
+- **Actions:** one button per configured tool, e.g. "In Visual Studio Code öffnen" or "In MyGitTool öffnen", plus "Im Dateimanager öffnen".
+- **Einstellungen:** the root folder and the tools (name, program, arguments).
+
+The interface is in German.
+
+## Usage
+
+```sh
+projectview            # uses the root folder from the settings (asks on first start)
+projectview ~/git      # uses ~/git for this session
+```
+
+| Key | Action |
+|---|---|
+| `↑` / `↓` | Select the previous / next project |
+| `Strg+F` | Focus the filter |
+| `Esc` | Clear the filter, or leave the settings |
+| `F5` | Reload the project list |
+
+### Tools
+
+A tool is a program that gets the project as argument. In the arguments, `{path}` is replaced by the project's full path and `{name}` by its folder name; a tool without arguments gets the path. Put arguments with spaces in quotes. The program starts in the project folder. It is looked up in `PATH` (on Windows `code` finds `code.cmd`), or give its full path.
+
+Examples:
+
+| Name | Program | Arguments |
+|---|---|---|
+| In Visual Studio Code öffnen | `code` | `{path}` |
+| In MyGitTool öffnen | `mygittool` | `{path}` |
+| Terminal hier öffnen (KDE) | `konsole` | `--workdir {path}` |
+| Terminal hier öffnen (Windows) | `wt` | `-d {path}` |
+
+Settings are stored in `~/.config/projectview/settings.json` (Linux) or `%APPDATA%\projectView\config\settings.json` (Windows).
+
+## Building
+
+Requires the latest stable Rust.
+
+- **Arch Linux:** `sudo pacman -S --needed webkit2gtk-4.1 gtk3 xdotool`
+- **Windows 11:** WebView2 is part of the system; nothing else is needed.
+
+```sh
+cargo run -p app -- ~/git
+scripts/package-arch.sh   # Arch package into dist/, install with sudo pacman -U dist/projectview-*.pkg.tar.zst
+scripts/package.sh        # tar.gz (Linux) or zip (Windows, from Git Bash) into dist/
+```
+
+See [CLAUDE.md](CLAUDE.md) for the architecture.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

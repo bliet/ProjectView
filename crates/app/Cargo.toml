@@ -1,0 +1,19 @@
+[package]
+name = "app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "projectview"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+application.workspace = true
+infra-config.workspace = true
+infra-fs.workspace = true
+infra-git.workspace = true
+infra-process.workspace = true
+ui.workspace = true
