@@ -40,6 +40,8 @@ struct SettingsFile {
     root_dir: Option<PathBuf>,
     /// `None` if the file has no tool list, which gives the default tools.
     tools: Option<Vec<ToolEntry>>,
+    /// Paths of the pinned projects, in list order.
+    pinned: Vec<PathBuf>,
 }
 
 impl Default for SettingsFile {
@@ -48,6 +50,7 @@ impl Default for SettingsFile {
             version: FORMAT_VERSION,
             root_dir: None,
             tools: None,
+            pinned: Vec::new(),
         }
     }
 }
@@ -103,6 +106,7 @@ impl SettingsStore for JsonSettingsStore {
         Ok(Some(Settings {
             root_dir: file.root_dir,
             tools,
+            pinned: file.pinned,
         }))
     }
 
@@ -110,6 +114,7 @@ impl SettingsStore for JsonSettingsStore {
         let data = SettingsFile {
             version: FORMAT_VERSION,
             root_dir: settings.root_dir.clone(),
+            pinned: settings.pinned.clone(),
             tools: Some(
                 settings
                     .tools

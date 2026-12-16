@@ -4,7 +4,7 @@ Guidance for Claude (and humans) working on this repository.
 
 ## Project
 
-projectView is a desktop app written in Rust with Dioxus 0.7 (desktop). It lists every subfolder of a root folder as a project (left), shows the selected project's Markdown files rendered in tabs (right; README first, then CLAUDE.md, then the rest by name) and offers actions per project: configurable external tools ("In Visual Studio Code öffnen", "In MyGitTool öffnen" …) and "Im Dateimanager öffnen". The list shows the current branch and whether tracked files have changes; a Git status line above the tabs shows branch, upstream (ahead/behind), changes by kind, stashes and the last commit of the selected project. Targets: Arch Linux and Windows 11. The feature scope and its status live in [ROADMAP.md](ROADMAP.md).
+projectView is a desktop app written in Rust with Dioxus 0.7 (desktop). It lists every subfolder of a root folder as a project (left; pinned projects first, reordered by dragging), shows the selected project's Markdown files rendered in tabs (right; README first, then CLAUDE.md, then the rest by name) and offers actions per project: configurable external tools ("In Visual Studio Code öffnen", "In MyGitTool öffnen" …) and "Im Dateimanager öffnen". The list shows the current branch and whether tracked files have changes; a Git status line above the tabs shows branch, upstream (ahead/behind), changes by kind, stashes and the last commit of the selected project. Targets: Arch Linux and Windows 11. The feature scope and its status live in [ROADMAP.md](ROADMAP.md).
 
 UI texts are German. Code, comments, commit messages and docs are English.
 
@@ -23,12 +23,12 @@ app (binary "projectview", composition root)
 
 | Crate | Responsibility | May depend on |
 |---|---|---|
-| `crates/domain` | Pure types and rules: `Project`, `GitStatus`/`Head`, `GitDetails` (`Upstream`, `ChangeCounts`, `CommitSummary`), `Document`/`DocumentFormat`, `select_documents` (which top-level files become tabs, in which order), `Tool` (+ `command_for` with the `{path}`/`{name}` placeholders), `LaunchCommand`, `Settings`, `split_args`/`join_args`, `matches_filter` | `std`, `thiserror`. **No I/O.** |
+| `crates/domain` | Pure types and rules: `Project`, `GitStatus`/`Head`, `GitDetails` (`Upstream`, `ChangeCounts`, `CommitSummary`), pins (`arrange_pinned`, `toggle_pin`, `move_pin`; pins are project paths), `Document`/`DocumentFormat`, `select_documents` (which top-level files become tabs, in which order), `Tool` (+ `command_for` with the `{path}`/`{name}` placeholders), `LaunchCommand`, `Settings`, `split_args`/`join_args`, `matches_filter` | `std`, `thiserror`. **No I/O.** |
 | `crates/application` | Use cases (`ListProjects`, `LoadDocuments`, `LoadGitStatus`, `LaunchTool`, `ManageSettings`, `default_tools`) and the **port traits** (`ProjectScanner`, `ProjectFiles`, `GitStatusReader`, `SettingsStore`, `SystemLauncher`), `PortError` | `domain` |
 | `crates/infra-fs` | `FsProjectScanner`, `FsProjectFiles` (lists the project's top-level files and reads files, never outside the project folder) | `application`, `domain` |
 | `crates/infra-git` | `Git2StatusReader`: `status` for the list (branch / detached / unborn head, dirty = tracked changes; untracked files don't count) and `details` for the selected project (upstream ahead/behind, change counts with rename detection like `git status`, last commit, stashes). Uses `Repository::open`, never `discover` | `application`, `domain`, `git2` |
 | `crates/infra-process` | `ProcessLauncher`: resolves programs with `which` (PATHEXT on Windows, so `code` → `code.cmd`), starts them detached in the project folder, hides the console window on Windows; opens files/folders with `open` | `application`, `domain`, `which`, `open` |
-| `crates/infra-config` | `JsonSettingsStore` (`settings.json` in the user config dir), `config_dir()` | `application`, `domain`, `serde`, `directories` |
+| `crates/infra-config` | `JsonSettingsStore` (`settings.json` in the user config dir: root folder, tools, pinned project paths), `config_dir()` | `application`, `domain`, `serde`, `directories` |
 | `crates/ui` | Dioxus components (`src/components`) and Dioxus-free view logic (`src/view`: app state, project list, Git status line texts, document tabs, settings draft, Markdown rendering and sanitizing, README asset URLs) | `application`, `domain`, `dioxus` |
 | `crates/app` | `main`: CLI (`projectview [ROOT]`), builds the adapters, injects them into the use cases, launches the UI | everything |
 
@@ -38,6 +38,7 @@ Hard rules:
 - Document HTML is always sanitized with `ammonia` before it reaches the web view. Relative images are served by the `readme-file` asset handler through `LoadDocuments::file`, which refuses paths outside the project folder.
 - The list must appear before the Git states are known: they load afterwards, a few at a time, and results of an older load are dropped (`ProjectList::generation`).
 - The root folder from the command line is a session override; it is never written to the settings.
+- Pinned projects are reordered with mouse events (mousedown / mouseenter / mouseup), not HTML5 drag and drop, which the web views on Linux and Windows handle unreliably. The order is saved when the drag ends.
 
 ## Commands
 

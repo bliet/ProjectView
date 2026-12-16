@@ -1,7 +1,7 @@
 //! The project list: entries, their Git state, the filter and the
 //! selection.
 
-use domain::{GitStatus, Project, matches_filter};
+use domain::{GitStatus, Project, arrange_pinned, matches_filter, move_pin, pin_index, toggle_pin};
 use std::path::{Path, PathBuf};
 
 /// What is known about a project's Git state.
@@ -26,12 +26,43 @@ pub struct ProjectList {
     entries: Vec<ProjectEntry>,
     filter: String,
     selected: Option<PathBuf>,
+    /// Paths of the pinned projects, in list order.
+    pinned: Vec<PathBuf>,
     /// Counts the loads of the list. Git results of an older load are
     /// dropped.
     generation: u64,
 }
 
 impl ProjectList {
+    /// An empty list with the stored pins.
+    pub fn with_pinned(pinned: Vec<PathBuf>) -> Self {
+        Self {
+            pinned,
+            ..Self::default()
+        }
+    }
+
+    /// The pins, in list order, including pins of projects that are not in
+    /// the list.
+    pub fn pinned(&self) -> &[PathBuf] {
+        &self.pinned
+    }
+
+    pub fn is_pinned(&self, path: &Path) -> bool {
+        pin_index(&self.pinned, path).is_some()
+    }
+
+    /// Pins or unpins a project. Returns whether it is pinned now.
+    pub fn toggle_pin(&mut self, path: &Path) -> bool {
+        toggle_pin(&mut self.pinned, path)
+    }
+
+    /// Moves the pinned project `from` to the place of the pinned project
+    /// `to`. Returns whether the order changed.
+    pub fn move_pin(&mut self, from: &Path, to: &Path) -> bool {
+        move_pin(&mut self.pinned, from, to)
+    }
+
     /// Replaces the projects after a (re)load and returns the new
     /// generation. The selection stays if the project still exists.
     pub fn set_projects(&mut self, projects: Vec<Project>) -> u64 {
@@ -87,12 +118,15 @@ impl ProjectList {
         self.filter = filter.into();
     }
 
-    /// The entries that match the filter, in list order.
+    /// The entries that match the filter, in list order: the pinned ones
+    /// first, in pin order, then the others by name.
     pub fn visible(&self) -> Vec<&ProjectEntry> {
-        self.entries
+        let visible: Vec<&ProjectEntry> = self
+            .entries
             .iter()
             .filter(|e| matches_filter(e.project.name(), &self.filter))
-            .collect()
+            .collect();
+        arrange_pinned(visible, &self.pinned, |e| e.project.path())
     }
 
     pub fn selected(&self) -> Option<&ProjectEntry> {

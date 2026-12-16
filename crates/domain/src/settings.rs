@@ -9,6 +9,8 @@ pub struct Settings {
     pub root_dir: Option<PathBuf>,
     /// The tools offered for every project, in the order shown.
     pub tools: Vec<Tool>,
+    /// The paths of the pinned projects, in the order they are listed.
+    pub pinned: Vec<PathBuf>,
 }
 
 impl Settings {

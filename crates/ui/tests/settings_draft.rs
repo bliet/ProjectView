@@ -11,6 +11,7 @@ fn settings() -> Settings {
             Tool::new("A", "a", &["--title", "my {name}", "{path}"]),
             Tool::new("B", "b", &[]),
         ],
+        pinned: vec![PathBuf::from("/git/x")],
     }
 }
 
@@ -87,4 +88,13 @@ fn the_command_line_root_wins_until_a_new_root_is_saved() {
     changed.root_dir = Some(PathBuf::from("/new"));
     state.settings_saved(changed);
     assert_eq!(state.root(), Some(PathBuf::from("/new").as_path()));
+}
+
+#[test]
+fn saving_keeps_the_pins() {
+    let draft = SettingsDraft::from_settings(&settings());
+    assert_eq!(
+        draft.to_settings().unwrap().pinned,
+        [PathBuf::from("/git/x")]
+    );
 }

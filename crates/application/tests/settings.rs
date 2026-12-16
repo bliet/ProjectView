@@ -23,6 +23,7 @@ fn saved_settings_are_loaded_again() {
     let settings = Settings {
         root_dir: Some(PathBuf::from("/git")),
         tools: vec![Tool::new("Terminal", "konsole", &["--workdir", "{path}"])],
+        pinned: vec![PathBuf::from("/git/b"), PathBuf::from("/git/a")],
     };
     manage.save(&settings).unwrap();
     assert_eq!(manage.load().unwrap(), settings);
@@ -35,6 +36,7 @@ fn invalid_tools_are_not_saved() {
     let settings = Settings {
         root_dir: None,
         tools: vec![Tool::new("OK", "ok", &[]), Tool::new("", "x", &[])],
+        ..Settings::default()
     };
     let err = manage.save(&settings).unwrap_err();
     assert!(matches!(

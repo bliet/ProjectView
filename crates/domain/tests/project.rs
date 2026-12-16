@@ -46,6 +46,7 @@ fn settings_validation_names_the_first_invalid_tool() {
             Tool::new("B", "", &[]),
             Tool::new("", "c", &[]),
         ],
+        ..Settings::default()
     };
     assert_eq!(settings.validate(), Err((2, ToolError::EmptyProgram)));
 }

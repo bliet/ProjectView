@@ -18,6 +18,10 @@ fn saved_settings_load_again() {
     let settings = Settings {
         root_dir: Some(PathBuf::from("/home/me/git")),
         tools: vec![Tool::new("Terminal", "konsole", &["--workdir", "{path}"])],
+        pinned: vec![
+            PathBuf::from("/home/me/git/b"),
+            PathBuf::from("/home/me/git/a"),
+        ],
     };
     store.save(&settings).unwrap();
     assert_eq!(store.load().unwrap(), Some(settings));
@@ -40,6 +44,7 @@ fn missing_fields_get_defaults() {
     let settings = store.load().unwrap().unwrap();
     assert_eq!(settings.root_dir, Some(PathBuf::from("/x")));
     assert_eq!(settings.tools, default_tools());
+    assert!(settings.pinned.is_empty());
 }
 
 #[test]

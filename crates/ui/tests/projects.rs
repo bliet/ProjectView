@@ -1,5 +1,5 @@
 use domain::{GitStatus, Head, Project};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use ui::view::projects::{GitInfo, ProjectList};
 
 fn list(names: &[&str]) -> ProjectList {
@@ -80,4 +80,41 @@ fn selecting_an_unknown_path_does_nothing() {
     let mut list = list(&["a"]);
     list.select(Path::new("/elsewhere"));
     assert!(list.selected().is_none());
+}
+
+#[test]
+fn pinned_projects_come_first_and_follow_the_filter() {
+    let mut list = list(&["alpha", "beta", "gamma", "delta"]);
+    list.toggle_pin(Path::new("/git/gamma"));
+    list.toggle_pin(Path::new("/git/alpha"));
+    assert_eq!(visible_names(&list), ["gamma", "alpha", "beta", "delta"]);
+    list.set_filter("a");
+    assert_eq!(visible_names(&list), ["gamma", "alpha", "beta", "delta"]);
+    list.set_filter("ta");
+    assert_eq!(visible_names(&list), ["beta", "delta"]);
+}
+
+#[test]
+fn reordering_pins_changes_the_list() {
+    let mut list = ProjectList::with_pinned(vec![PathBuf::from("/git/a"), PathBuf::from("/git/b")]);
+    list.set_projects(vec![
+        Project::new("/git/a"),
+        Project::new("/git/b"),
+        Project::new("/git/c"),
+    ]);
+    assert!(list.move_pin(Path::new("/git/b"), Path::new("/git/a")));
+    assert_eq!(visible_names(&list), ["b", "a", "c"]);
+    assert!(!list.move_pin(Path::new("/git/c"), Path::new("/git/a")));
+    assert!(list.is_pinned(Path::new("/git/a")));
+    assert!(!list.is_pinned(Path::new("/git/c")));
+}
+
+#[test]
+fn arrow_keys_follow_the_pinned_order() {
+    let mut list = list(&["a", "b", "c"]);
+    list.toggle_pin(Path::new("/git/c"));
+    list.move_selection(1);
+    assert_eq!(list.selected().unwrap().project.name(), "c");
+    list.move_selection(1);
+    assert_eq!(list.selected().unwrap().project.name(), "a");
 }

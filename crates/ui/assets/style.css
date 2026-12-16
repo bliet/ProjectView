@@ -308,3 +308,22 @@ table.tools td.row-actions { white-space: nowrap; width: 1%; }
 .git-line .commit code { flex: none; }
 .git-line .commit .summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
 .git-line .commit .nowrap { flex: none; }
+
+/* Pinned projects */
+.project .pin {
+  display: flex;
+  align-items: center;
+  padding: 2px 3px;
+  border: none;
+  background: transparent;
+  color: var(--fg-muted);
+  visibility: hidden;
+  flex: none;
+}
+.project:hover .pin, .project .pin.active { visibility: visible; }
+.project .pin.active { color: var(--accent); }
+.project .pin:hover:not(:disabled) { background: var(--bg-hover); color: var(--fg); }
+.project.pinned { cursor: grab; }
+.project-list.dragging, .project-list.dragging .project { cursor: grabbing; }
+.project.dragged { background: var(--selected); outline: 1px dashed var(--accent); outline-offset: -1px; }
+.pin-separator { height: 1px; background: var(--border); margin: 6px 10px; list-style: none; }

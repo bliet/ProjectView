@@ -27,6 +27,8 @@ impl From<&Tool> for ToolDraft {
 pub struct SettingsDraft {
     pub root_dir: Option<PathBuf>,
     pub tools: Vec<ToolDraft>,
+    /// Not edited here, but kept when the settings are saved.
+    pub pinned: Vec<PathBuf>,
 }
 
 impl SettingsDraft {
@@ -34,6 +36,7 @@ impl SettingsDraft {
         Self {
             root_dir: settings.root_dir.clone(),
             tools: settings.tools.iter().map(ToolDraft::from).collect(),
+            pinned: settings.pinned.clone(),
         }
     }
 
@@ -93,6 +96,7 @@ impl SettingsDraft {
         Ok(Settings {
             root_dir: self.root_dir.clone(),
             tools,
+            pinned: self.pinned.clone(),
         })
     }
 }

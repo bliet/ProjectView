@@ -4,6 +4,7 @@
 
 - [x] List the subfolders of a root folder as projects (hidden folders excluded, sorted ignoring case)
 - [x] Filter field, arrow-key selection, F5 reload
+- [x] Pin projects to the top; reorder pinned projects by drag and drop (saved)
 - [x] Current branch (detached / unborn too) and dirty marker, loaded in the background
 - [x] README rendering: GitHub Markdown, sanitized HTML, relative images, heading anchors, local links open with the default app, web links in the browser, GitHub alerts, plain-text READMEs
 - [x] Every Markdown file in the project's top level as a tab (README, CLAUDE.md, then by name)
@@ -17,7 +18,7 @@
 ## Ideas
 
 - [ ] Watch the root folder and refresh automatically
-- [ ] Sort or group projects (e.g. by last commit date), favourites
+- [ ] Sort or group projects (e.g. by last commit date)
 - [ ] Syntax highlighting in README code blocks
 - [ ] Remember window size and the selected project
 - [ ] Several root folders

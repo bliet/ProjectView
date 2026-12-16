@@ -57,8 +57,9 @@ const KEY_LISTENER: &str = r#"
 pub fn App() -> Element {
     let services = use_context::<Services>();
     let initial = use_context::<AppState>();
+    let pinned = initial.settings.pinned.clone();
     let mut state = use_context_provider(|| Signal::new(initial));
-    let mut projects = use_context_provider(|| Signal::new(ProjectList::default()));
+    let mut projects = use_context_provider(|| Signal::new(ProjectList::with_pinned(pinned)));
     use_context_provider(|| Signal::new(DocumentsView::Empty));
 
     let root = use_memo(move || state.read().root().map(PathBuf::from));

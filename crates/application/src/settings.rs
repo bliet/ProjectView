@@ -35,8 +35,8 @@ impl ManageSettings {
     /// tools) if nothing is stored yet.
     pub fn load(&self) -> Result<Settings, PortError> {
         Ok(self.store.load()?.unwrap_or_else(|| Settings {
-            root_dir: None,
             tools: default_tools(),
+            ..Settings::default()
         }))
     }
 
