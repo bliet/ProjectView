@@ -1,7 +1,7 @@
 //! Adapters that read project folders with `std::fs`.
 
-mod readme;
+mod files;
 mod scanner;
 
-pub use readme::FsReadmeSource;
+pub use files::FsProjectFiles;
 pub use scanner::FsProjectScanner;

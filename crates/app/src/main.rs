@@ -5,9 +5,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use anyhow::Context;
-use application::{LaunchTool, ListProjects, LoadGitStatus, LoadReadme, ManageSettings};
+use application::{LaunchTool, ListProjects, LoadDocuments, LoadGitStatus, ManageSettings};
 use infra_config::JsonSettingsStore;
-use infra_fs::{FsProjectScanner, FsReadmeSource};
+use infra_fs::{FsProjectFiles, FsProjectScanner};
 use infra_git::Git2StatusReader;
 use infra_process::ProcessLauncher;
 use std::ffi::OsString;
@@ -17,7 +17,8 @@ use std::sync::Arc;
 
 const USAGE: &str = "Usage: projectview [ROOT]
 
-Lists every subfolder of ROOT as a project and shows its README. Without
+Lists every subfolder of ROOT as a project and shows its Markdown
+files (README, CLAUDE.md …) in tabs. Without
 ROOT, uses the root folder from the settings.";
 
 fn main() -> anyhow::Result<ExitCode> {
@@ -47,7 +48,7 @@ fn main() -> anyhow::Result<ExitCode> {
     let config_dir = infra_config::config_dir().context("cannot locate the config directory")?;
     let services = ui::Services {
         list_projects: ListProjects::new(Arc::new(FsProjectScanner)),
-        load_readme: LoadReadme::new(Arc::new(FsReadmeSource)),
+        load_documents: LoadDocuments::new(Arc::new(FsProjectFiles)),
         load_git_status: LoadGitStatus::new(Arc::new(Git2StatusReader)),
         launch_tool: LaunchTool::new(Arc::new(ProcessLauncher)),
         manage_settings: ManageSettings::new(Arc::new(JsonSettingsStore::in_config_dir(

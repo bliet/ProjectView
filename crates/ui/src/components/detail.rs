@@ -1,28 +1,28 @@
 use super::blocking;
+use super::git_line::GitStatusLine;
 use crate::launch::Services;
 use crate::view::app_state::AppState;
 use crate::view::assets::asset_base;
-use crate::view::markdown::{LOCAL_LINK_PREFIX, render_readme};
+use crate::view::documents::{RenderedDocument, active_document, shows_tabs};
+use crate::view::markdown::{LOCAL_LINK_PREFIX, render_document};
 use crate::view::projects::ProjectList;
 use dioxus::prelude::*;
 use domain::{Project, Tool};
 use std::path::{Component, Path, PathBuf};
 
-/// What the README pane shows.
+/// What the document pane shows.
 #[derive(Debug, Clone, PartialEq)]
-pub enum ReadmeView {
+pub enum DocumentsView {
     /// No project is selected.
     Empty,
     Loading,
+    /// The project has no Markdown file.
     Missing,
-    Html {
-        file_name: String,
-        html: String,
-    },
+    Loaded(Vec<RenderedDocument>),
     Failed(String),
 }
 
-/// Intercepts clicks on README links: anchors scroll inside the pane,
+/// Intercepts clicks on document links: anchors scroll inside the pane,
 /// links to project files are sent to Rust to open them. Web links are
 /// opened in the browser by the web view itself.
 const LINK_LISTENER: &str = r##"
@@ -44,13 +44,13 @@ const LINK_LISTENER: &str = r##"
     await new Promise(() => {});
 "##;
 
-/// The right column: the selected project, its actions and its README.
+/// The right column: the selected project, its actions and its documents.
 #[component]
 pub fn Detail() -> Element {
     let services = use_context::<Services>();
     let mut state = use_context::<Signal<AppState>>();
     let projects = use_context::<Signal<ProjectList>>();
-    let mut readme = use_context::<Signal<ReadmeView>>();
+    let mut documents = use_context::<Signal<DocumentsView>>();
     let mut shown = use_signal(|| 0_u64);
 
     let selected = use_memo(move || {
@@ -60,22 +60,29 @@ pub fn Detail() -> Element {
             .map(|entry| entry.project.clone())
     });
 
-    // Loads the README whenever the selection changes.
+    // Loads the documents whenever the selection changes.
     use_effect({
         let services = services.clone();
         move || {
             let Some(project) = selected() else {
-                readme.set(ReadmeView::Empty);
+                documents.set(DocumentsView::Empty);
                 return;
             };
             let n = *shown.peek() + 1;
             shown.set(n);
-            readme.set(ReadmeView::Loading);
-            let load = services.load_readme.clone();
+            documents.set(DocumentsView::Loading);
+            let load = services.load_documents.clone();
             spawn(async move {
                 let result = blocking(move || {
+                    let base = asset_base(n);
                     load.load(project.path()).map(|found| {
-                        found.map(|r| (r.file_name.clone(), render_readme(&r, &asset_base(n))))
+                        found
+                            .iter()
+                            .map(|doc| RenderedDocument {
+                                file_name: doc.file_name.clone(),
+                                html: render_document(doc, &base),
+                            })
+                            .collect::<Vec<_>>()
                     })
                 })
                 .await;
@@ -83,11 +90,11 @@ pub fn Detail() -> Element {
                 if *shown.peek() != n {
                     return;
                 }
-                readme.set(match result {
-                    Ok(Ok(Some((file_name, html)))) => ReadmeView::Html { file_name, html },
-                    Ok(Ok(None)) => ReadmeView::Missing,
-                    Ok(Err(err)) => ReadmeView::Failed(err.to_string()),
-                    Err(message) => ReadmeView::Failed(message),
+                documents.set(match result {
+                    Ok(Ok(found)) if found.is_empty() => DocumentsView::Missing,
+                    Ok(Ok(found)) => DocumentsView::Loaded(found),
+                    Ok(Err(err)) => DocumentsView::Failed(err.to_string()),
+                    Err(message) => DocumentsView::Failed(message),
                 });
             });
         }
@@ -154,7 +161,8 @@ pub fn Detail() -> Element {
                     }
                 }
             }
-            ReadmePane {}
+            GitStatusLine { project: project.clone() }
+            DocumentPane {}
         }
     }
 }
@@ -187,26 +195,77 @@ fn ToolButton(tool: Tool, project: Project) -> Element {
 }
 
 #[component]
-fn ReadmePane() -> Element {
-    let readme = use_context::<Signal<ReadmeView>>();
-    let view = readme.read().clone();
+fn DocumentPane() -> Element {
+    let documents = use_context::<Signal<DocumentsView>>();
+    // The tab the user picked last; it stays across projects.
+    let mut preferred = use_signal(|| None::<String>);
+    let view = documents.read().clone();
     match view {
-        ReadmeView::Empty => rsx! {},
-        ReadmeView::Loading => rsx! { div { class: "readme-status", "README wird geladen…" } },
-        ReadmeView::Missing => rsx! { div { class: "readme-status", "Keine README gefunden." } },
-        ReadmeView::Failed(message) => rsx! {
-            div { class: "readme-status failed selectable", "README nicht lesbar: {message}" }
+        DocumentsView::Empty => rsx! {},
+        DocumentsView::Loading => {
+            rsx! { div { class: "readme-status", "Dokumente werden geladen…" } }
+        }
+        DocumentsView::Missing => rsx! {
+            div { class: "readme-status", "Keine Markdown-Dateien im Projektordner gefunden." }
         },
-        ReadmeView::Html { file_name, html } => rsx! {
-            div { class: "readme-scroll",
-                div { class: "readme-file", "{file_name}" }
-                article { class: "readme selectable", dangerous_inner_html: "{html}" }
+        DocumentsView::Failed(message) => rsx! {
+            div { class: "readme-status failed selectable", "Dokumente nicht lesbar: {message}" }
+        },
+        DocumentsView::Loaded(docs) => {
+            let Some(active) = active_document(&docs, preferred.read().as_deref()).cloned() else {
+                return rsx! {};
+            };
+            rsx! {
+                if shows_tabs(&docs) {
+                    div { class: "doc-tabs", role: "tablist",
+                        for doc in docs.iter() {
+                            {
+                                let name = doc.file_name.clone();
+                                let is_active = name == active.file_name;
+                                rsx! {
+                                    button {
+                                        key: "{name}",
+                                        class: if is_active { "doc-tab active" } else { "doc-tab" },
+                                        role: "tab",
+                                        aria_selected: "{is_active}",
+                                        onclick: {
+                                            let name = name.clone();
+                                            move |_| preferred.set(Some(name.clone()))
+                                        },
+                                        "{name}"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                {
+                    // A new key per document starts it scrolled to the top.
+                    rsx! { DocumentBody {
+                            key: "{active.file_name}",
+                            document: active,
+                            // The tab already names the file.
+                            show_name: !shows_tabs(&docs),
+                        } }
+                }
             }
-        },
+        }
     }
 }
 
-/// The file a README link points to, if it stays inside the project folder.
+#[component]
+fn DocumentBody(document: RenderedDocument, show_name: bool) -> Element {
+    rsx! {
+        div { class: "readme-scroll",
+            if show_name {
+                div { class: "readme-file", "{document.file_name}" }
+            }
+            article { class: "readme selectable", dangerous_inner_html: "{document.html}" }
+        }
+    }
+}
+
+/// The file a document link points to, if it stays inside the project folder.
 fn inside(project: &Path, relative: &str) -> Option<PathBuf> {
     let relative = Path::new(relative.strip_prefix(LOCAL_LINK_PREFIX).unwrap_or(relative));
     let plain = relative

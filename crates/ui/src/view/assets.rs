@@ -1,13 +1,13 @@
-//! Serving files of the selected project to the README pane.
+//! Serving files of the selected project to the document pane.
 
 use super::markdown::percent_decode;
 
 /// The name of the asset handler. Requests to `/readme-file/<n>/<path>`
-/// reach it; `<n>` changes with every README shown, so the web view never
+/// reach it; `<n>` changes with every load of the documents, so the web view never
 /// serves an image of another project from its cache.
 pub const ASSET_HANDLER: &str = "readme-file";
 
-/// The URL prefix of the files for the README shown as number `n`.
+/// The URL prefix of the files for the documents loaded as number `n`.
 pub fn asset_base(n: u64) -> String {
     format!("/{ASSET_HANDLER}/{n}")
 }

@@ -1,6 +1,6 @@
 use crate::components::App;
 use crate::view::app_state::AppState;
-use application::{LaunchTool, ListProjects, LoadGitStatus, LoadReadme, ManageSettings};
+use application::{LaunchTool, ListProjects, LoadDocuments, LoadGitStatus, ManageSettings};
 use dioxus::desktop::{Config, LogicalSize, WindowBuilder, icon_from_memory};
 use domain::Settings;
 use std::path::PathBuf;
@@ -11,7 +11,7 @@ const STYLE: &str = include_str!("../assets/style.css");
 #[derive(Clone)]
 pub struct Services {
     pub list_projects: ListProjects,
-    pub load_readme: LoadReadme,
+    pub load_documents: LoadDocuments,
     pub load_git_status: LoadGitStatus,
     pub launch_tool: LaunchTool,
     pub manage_settings: ManageSettings,

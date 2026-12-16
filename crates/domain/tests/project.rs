@@ -1,5 +1,5 @@
 use domain::{
-    GitStatus, Head, Project, Readme, ReadmeFormat, Settings, Tool, ToolError, matches_filter,
+    Document, DocumentFormat, GitStatus, Head, Project, Settings, Tool, ToolError, matches_filter,
 };
 
 #[test]
@@ -29,17 +29,12 @@ fn head_label_is_the_branch_or_commit() {
 }
 
 #[test]
-fn readme_format_follows_the_extension() {
-    assert_eq!(Readme::new("README.md", "").format, ReadmeFormat::Markdown);
-    assert_eq!(
-        Readme::new("readme.MARKDOWN", "").format,
-        ReadmeFormat::Markdown
-    );
-    assert_eq!(Readme::new("README", "").format, ReadmeFormat::PlainText);
-    assert_eq!(
-        Readme::new("README.txt", "").format,
-        ReadmeFormat::PlainText
-    );
+fn document_format_follows_the_extension() {
+    let format = |name: &str| Document::new(name, "").format;
+    assert_eq!(format("README.md"), DocumentFormat::Markdown);
+    assert_eq!(format("readme.MARKDOWN"), DocumentFormat::Markdown);
+    assert_eq!(format("README"), DocumentFormat::PlainText);
+    assert_eq!(format("README.txt"), DocumentFormat::PlainText);
 }
 
 #[test]

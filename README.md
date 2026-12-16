@@ -8,7 +8,8 @@ A desktop overview of all your Git projects, written in Rust with Dioxus.
 Point it at a folder (e.g. `~/git`): every subfolder is a project.
 
 - **Left:** all projects with their current branch and a dot (●) when tracked files have uncommitted changes. A filter field narrows the list.
-- **Right:** the project's README, rendered like on GitHub (tables, task lists, alerts, images from the repository), and the actions for the project.
+- **Right:** every Markdown file in the project folder (`README.md`, `CLAUDE.md`, `ROADMAP.md` …) as a tab, rendered like on GitHub (tables, task lists, alerts, images from the repository), and the actions for the project. The README comes first, then `CLAUDE.md`, then the rest by name; the tab you pick stays open while you move through projects that have the same file.
+- **Git status line** above the documents: branch, upstream with commits ahead (↑) and behind (↓), staged / changed / new files and conflicts, stashes, and the last commit (author in the tooltip).
 - **Actions:** one button per configured tool, e.g. "In Visual Studio Code öffnen" or "In MyGitTool öffnen", plus "Im Dateimanager öffnen".
 - **Einstellungen:** the root folder and the tools (name, program, arguments).
 

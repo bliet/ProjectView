@@ -1,6 +1,5 @@
-use application::{ProjectScanner, ReadmeSource};
-use domain::ReadmeFormat;
-use infra_fs::{FsProjectScanner, FsReadmeSource};
+use application::{ProjectFiles, ProjectScanner};
+use infra_fs::{FsProjectFiles, FsProjectScanner};
 use std::fs;
 
 #[test]
@@ -37,40 +36,12 @@ fn scanner_reports_a_missing_root() {
 }
 
 #[test]
-fn finds_the_markdown_readme_first() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("README.txt"), "plain").unwrap();
-    fs::write(dir.path().join("Readme.md"), "# Title").unwrap();
-    let readme = FsReadmeSource.find(dir.path()).unwrap().unwrap();
-    assert_eq!(readme.file_name, "Readme.md");
-    assert_eq!(readme.content, "# Title");
-    assert_eq!(readme.format, ReadmeFormat::Markdown);
-}
-
-#[test]
-fn falls_back_to_a_plain_readme() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("README"), "plain").unwrap();
-    let readme = FsReadmeSource.find(dir.path()).unwrap().unwrap();
-    assert_eq!(readme.format, ReadmeFormat::PlainText);
-}
-
-#[test]
-fn a_folder_named_readme_is_ignored() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::create_dir(dir.path().join("README.md")).unwrap();
-    assert_eq!(FsReadmeSource.find(dir.path()).unwrap(), None);
-}
-
-#[test]
 fn reads_files_inside_the_project() {
     let dir = tempfile::tempdir().unwrap();
     fs::create_dir(dir.path().join("docs")).unwrap();
     fs::write(dir.path().join("docs/shot.png"), [1, 2, 3]).unwrap();
     assert_eq!(
-        FsReadmeSource
-            .read_file(dir.path(), "./docs/shot.png")
-            .unwrap(),
+        FsProjectFiles.read(dir.path(), "./docs/shot.png").unwrap(),
         [1, 2, 3]
     );
 }
@@ -81,11 +52,11 @@ fn refuses_files_outside_the_project() {
     let project = parent.path().join("project");
     fs::create_dir(&project).unwrap();
     fs::write(parent.path().join("secret.txt"), "x").unwrap();
-    assert!(FsReadmeSource.read_file(&project, "../secret.txt").is_err());
+    assert!(FsProjectFiles.read(&project, "../secret.txt").is_err());
     let absolute = parent.path().join("secret.txt");
     assert!(
-        FsReadmeSource
-            .read_file(&project, &absolute.to_string_lossy())
+        FsProjectFiles
+            .read(&project, &absolute.to_string_lossy())
             .is_err()
     );
 }
@@ -98,5 +69,28 @@ fn refuses_links_that_point_outside_the_project() {
     fs::create_dir(&project).unwrap();
     fs::write(parent.path().join("secret.txt"), "x").unwrap();
     std::os::unix::fs::symlink(parent.path().join("secret.txt"), project.join("link.txt")).unwrap();
-    assert!(FsReadmeSource.read_file(&project, "link.txt").is_err());
+    assert!(FsProjectFiles.read(&project, "link.txt").is_err());
+}
+
+#[test]
+fn lists_only_files_in_the_top_level() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("README.md"), "x").unwrap();
+    fs::write(dir.path().join("CLAUDE.md"), "x").unwrap();
+    fs::create_dir(dir.path().join("docs.md")).unwrap();
+    fs::create_dir(dir.path().join("docs")).unwrap();
+    fs::write(dir.path().join("docs/guide.md"), "x").unwrap();
+    let mut names = FsProjectFiles.list(dir.path()).unwrap();
+    names.sort();
+    assert_eq!(names, ["CLAUDE.md", "README.md"]);
+}
+
+#[test]
+fn reads_a_document() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("CLAUDE.md"), "# Guide").unwrap();
+    assert_eq!(
+        FsProjectFiles.read(dir.path(), "CLAUDE.md").unwrap(),
+        b"# Guide"
+    );
 }

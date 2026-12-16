@@ -1,30 +1,30 @@
-//! Turns a README into safe HTML for the README pane.
+//! Turns a project document (README, CLAUDE.md) into safe HTML.
 
-use domain::{Readme, ReadmeFormat};
+use domain::{Document, DocumentFormat};
 use pulldown_cmark::{CowStr, Event, Options, Parser, Tag, TagEnd, html};
 use std::borrow::Cow;
 
-/// Prefix of rewritten links to files inside the project. The README pane
-/// intercepts clicks on them and opens the file with its default
+/// Prefix of rewritten links to files inside the project. The document
+/// pane intercepts clicks on them and opens the file with its default
 /// application.
 pub const LOCAL_LINK_PREFIX: &str = "#local:";
-/// Prefix of the `id` of every heading, so README anchors cannot clash with
-/// ids of the app.
+/// Prefix of the `id` of every heading, so document anchors cannot clash
+/// with ids of the app.
 pub const HEADING_ID_PREFIX: &str = "readme-";
 
-/// The README as HTML. Markdown is rendered with the GitHub extensions;
+/// The document as HTML. Markdown is rendered with the GitHub extensions;
 /// plain text is shown preformatted. The result is sanitized: scripts,
 /// event handlers and other active content are removed.
 ///
 /// Images with a relative path are loaded from `asset_base` (e.g.
 /// `/readme-file/3`) followed by the path; relative links to files become
 /// [`LOCAL_LINK_PREFIX`] links.
-pub fn render_readme(readme: &Readme, asset_base: &str) -> String {
-    let html = match readme.format {
-        ReadmeFormat::Markdown => markdown_to_html(&readme.content),
-        ReadmeFormat::PlainText => format!(
+pub fn render_document(document: &Document, asset_base: &str) -> String {
+    let html = match document.format {
+        DocumentFormat::Markdown => markdown_to_html(&document.content),
+        DocumentFormat::PlainText => format!(
             "<pre class=\"plain-readme\">{}</pre>",
-            escape_html(&readme.content)
+            escape_html(&document.content)
         ),
     };
     sanitize(&html, asset_base)

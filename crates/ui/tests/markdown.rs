@@ -1,8 +1,8 @@
-use domain::Readme;
-use ui::view::markdown::{encode_path, percent_decode, project_relative, render_readme, slugify};
+use domain::Document;
+use ui::view::markdown::{encode_path, percent_decode, project_relative, render_document, slugify};
 
 fn render(markdown: &str) -> String {
-    render_readme(&Readme::new("README.md", markdown), "/readme-file/7")
+    render_document(&Document::new("README.md", markdown), "/readme-file/7")
 }
 
 #[test]
@@ -69,7 +69,7 @@ fn duplicate_headings_get_numbered_ids() {
 
 #[test]
 fn plain_text_is_escaped() {
-    let html = render_readme(&Readme::new("README", "a <b> & c"), "/x");
+    let html = render_document(&Document::new("README", "a <b> & c"), "/x");
     assert!(
         html.contains("<pre class=\"plain-readme\">a &lt;b&gt; &amp; c</pre>"),
         "{html}"

@@ -1,4 +1,5 @@
 mod detail;
+mod git_line;
 mod project_list;
 mod settings_view;
 mod welcome;
@@ -7,7 +8,7 @@ use crate::launch::Services;
 use crate::view::app_state::{AppState, Screen};
 use crate::view::assets::{ASSET_HANDLER, mime_type, requested_file};
 use crate::view::projects::{GitInfo, ProjectList};
-use detail::{Detail, ReadmeView};
+use detail::{Detail, DocumentsView};
 use dioxus::desktop::use_asset_handler;
 use dioxus::desktop::wry::http::{HeaderValue, Response, StatusCode, header};
 use dioxus::prelude::*;
@@ -58,7 +59,7 @@ pub fn App() -> Element {
     let initial = use_context::<AppState>();
     let mut state = use_context_provider(|| Signal::new(initial));
     let mut projects = use_context_provider(|| Signal::new(ProjectList::default()));
-    use_context_provider(|| Signal::new(ReadmeView::Empty));
+    use_context_provider(|| Signal::new(DocumentsView::Empty));
 
     let root = use_memo(move || state.read().root().map(PathBuf::from));
     let reload = use_callback({
@@ -78,7 +79,7 @@ pub fn App() -> Element {
         }
     });
 
-    // Images in the README are loaded from the selected project.
+    // Images in the documents are loaded from the selected project.
     use_asset_handler(ASSET_HANDLER, {
         let services = services.clone();
         move |request, responder| {
@@ -91,7 +92,7 @@ pub fn App() -> Element {
                 responder.respond(not_found());
                 return;
             };
-            let load = services.load_readme.clone();
+            let load = services.load_documents.clone();
             spawn(async move {
                 let mime = mime_type(&file);
                 let response = match blocking(move || load.file(&project, &file)).await {
