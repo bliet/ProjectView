@@ -52,6 +52,15 @@ scripts/package.sh                           # release package for this platform
 scripts/package-arch.sh                      # pacman package (.pkg.tar.zst) into dist/, on Arch
 ```
 
+CI (`.github/workflows/ci.yml`) runs fmt on Linux and clippy and the tests on Linux and Windows for every push to `main` and every pull request.
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`: it checks that the tag matches the version in `Cargo.toml`, runs fmt, clippy and the tests, builds the Linux tarball, the Windows zip and the Arch package, and publishes them as a GitHub release with generated notes. The packages are named after the version in `Cargo.toml`, so bump it (and commit the updated `Cargo.lock`) before tagging. Versions with `-alpha` or `-beta` are published as pre-releases.
+
+```sh
+# bump version in Cargo.toml, then:
+cargo build && git commit -am "Release v0.2.0" && git tag v0.2.0 && git push origin main v0.2.0
+```
+
 Run fmt, clippy and the tests before you consider a change done.
 
 ## Testing

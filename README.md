@@ -44,6 +44,10 @@ Examples:
 
 Settings are stored in `~/.config/projectview/settings.json` (Linux) or `%APPDATA%\projectView\config\settings.json` (Windows).
 
+## Download
+
+Each tagged version is published as a [GitHub release](https://github.com/bliet/ProjectView/releases) with a Linux tarball, a Windows zip and an Arch Linux package (`sudo pacman -U projectview-*.pkg.tar.zst`).
+
 ## Building
 
 Requires the latest stable Rust.
