@@ -1,6 +1,8 @@
 use crate::components::App;
 use crate::view::app_state::AppState;
-use application::{LaunchTool, ListProjects, LoadDocuments, LoadGitStatus, ManageSettings};
+use application::{
+    CreateProject, LaunchTool, ListProjects, LoadDocuments, LoadGitStatus, ManageSettings,
+};
 use dioxus::desktop::{Config, LogicalSize, WindowBuilder, icon_from_memory};
 use domain::Settings;
 use std::path::PathBuf;
@@ -15,6 +17,7 @@ pub struct Services {
     pub load_git_status: LoadGitStatus,
     pub launch_tool: LaunchTool,
     pub manage_settings: ManageSettings,
+    pub create_project: CreateProject,
 }
 
 /// Opens the main window and runs the UI until it is closed.

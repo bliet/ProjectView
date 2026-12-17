@@ -5,11 +5,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use anyhow::Context;
-use application::{LaunchTool, ListProjects, LoadDocuments, LoadGitStatus, ManageSettings};
+use application::{
+    CreateProject, LaunchTool, ListProjects, LoadDocuments, LoadGitStatus, ManageSettings,
+};
 use infra_config::JsonSettingsStore;
-use infra_fs::{FsProjectFiles, FsProjectScanner};
-use infra_git::Git2StatusReader;
-use infra_process::ProcessLauncher;
+use infra_fs::{FsProjectFiles, FsProjectFolders, FsProjectScanner};
+use infra_git::{Git2Repositories, Git2StatusReader};
+use infra_process::{GitCloner, ProcessLauncher};
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -22,6 +24,10 @@ files (README, CLAUDE.md …) in tabs. Without
 ROOT, uses the root folder from the settings.";
 
 fn main() -> anyhow::Result<ExitCode> {
+    // Git and SSH start this program to ask for credentials while cloning.
+    if let Some(code) = infra_process::run_askpass() {
+        return Ok(code);
+    }
     let root = match parse_args(std::env::args_os().skip(1)) {
         Args::Help => {
             println!("{USAGE}");
@@ -54,6 +60,12 @@ fn main() -> anyhow::Result<ExitCode> {
         manage_settings: ManageSettings::new(Arc::new(JsonSettingsStore::in_config_dir(
             &config_dir,
         ))),
+        create_project: CreateProject::new(
+            Arc::new(FsProjectFolders),
+            Arc::new(Git2Repositories),
+            // Without its own path, a clone cannot ask for credentials.
+            Arc::new(GitCloner::new(std::env::current_exe().ok())),
+        ),
     };
     ui::launch(services, root);
     Ok(ExitCode::SUCCESS)

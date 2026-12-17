@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 pub enum Screen {
     /// The project list and the README.
     Main,
+    /// The main screen with the dialog that creates a project on top.
+    NewProject,
     Settings,
 }
 
@@ -19,6 +21,9 @@ pub struct AppState {
     pub root_override: Option<PathBuf>,
     pub screen: Screen,
     pub error: Option<String>,
+    /// Whether a project is being created; the dialog stays open until it
+    /// is done.
+    pub creating_project: bool,
 }
 
 impl AppState {
@@ -28,6 +33,20 @@ impl AppState {
             root_override,
             screen: Screen::Main,
             error: None,
+            creating_project: false,
+        }
+    }
+
+    pub fn open_new_project(&mut self) {
+        if self.screen == Screen::Main {
+            self.screen = Screen::NewProject;
+        }
+    }
+
+    /// Closes the dialog that creates a project, unless it is busy.
+    pub fn close_new_project(&mut self) {
+        if self.screen == Screen::NewProject && !self.creating_project {
+            self.screen = Screen::Main;
         }
     }
 

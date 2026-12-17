@@ -1,5 +1,6 @@
 mod detail;
 mod git_line;
+mod new_project;
 mod project_list;
 mod settings_view;
 mod welcome;
@@ -12,6 +13,7 @@ use detail::{Detail, DocumentsView};
 use dioxus::desktop::use_asset_handler;
 use dioxus::desktop::wry::http::{HeaderValue, Response, StatusCode, header};
 use dioxus::prelude::*;
+use new_project::NewProjectDialog;
 use project_list::ProjectListView;
 use settings_view::SettingsView;
 use std::path::PathBuf;
@@ -43,7 +45,7 @@ const KEY_LISTENER: &str = r#"
             }
         } else if (event.key === "f" && (event.ctrlKey || event.metaKey)) {
             const filter = document.getElementById("filter");
-            if (filter) {
+            if (filter && !document.querySelector(".modal-backdrop")) {
                 event.preventDefault();
                 filter.focus();
                 filter.select();
@@ -63,18 +65,24 @@ pub fn App() -> Element {
     use_context_provider(|| Signal::new(DocumentsView::Empty));
 
     let root = use_memo(move || state.read().root().map(PathBuf::from));
+    // Reloads the list; then selects the given project, if any.
     let reload = use_callback({
         let services = services.clone();
-        move |()| {
+        move |select: Option<PathBuf>| {
             if let Some(root) = root.peek().clone() {
-                reload_projects(services.clone(), state, projects, root);
+                reload_projects(services.clone(), state, projects, root, select);
             }
         }
+    });
+    // A new project: shown and selected, even if the filter would hide it.
+    let created = use_callback(move |path: PathBuf| {
+        projects.write().set_filter("");
+        reload.call(Some(path));
     });
     use_effect(move || {
         // Subscribes to the root folder: a new root reloads the list.
         if root.read().is_some() {
-            reload.call(());
+            reload.call(None);
         } else {
             projects.write().clear();
         }
@@ -111,8 +119,9 @@ pub fn App() -> Element {
             while let Ok(key) = keys.recv::<String>().await {
                 let screen = state.peek().screen;
                 match (key.as_str(), screen) {
-                    ("F5", Screen::Main) => reload.call(()),
+                    ("F5", Screen::Main) => reload.call(None),
                     ("Escape", Screen::Settings) => state.write().screen = Screen::Main,
+                    ("Escape", Screen::NewProject) => state.write().close_new_project(),
                     ("Escape", Screen::Main) => projects.write().set_filter(""),
                     ("ArrowUp", Screen::Main) => projects.write().move_selection(-1),
                     ("ArrowDown", Screen::Main) => projects.write().move_selection(1),
@@ -129,12 +138,15 @@ pub fn App() -> Element {
             ErrorBanner {}
             match (screen, has_root) {
                 (Screen::Settings, _) => rsx! { SettingsView {} },
-                (Screen::Main, false) => rsx! { Welcome {} },
-                (Screen::Main, true) => rsx! {
-                    Toolbar { on_reload: reload }
+                (Screen::Main | Screen::NewProject, false) => rsx! { Welcome {} },
+                (Screen::Main | Screen::NewProject, true) => rsx! {
+                    Toolbar { on_reload: move |()| reload.call(None) }
                     div { class: "main",
                         ProjectListView {}
                         Detail {}
+                    }
+                    if screen == Screen::NewProject {
+                        NewProjectDialog { on_created: created }
                     }
                 },
             }
@@ -187,13 +199,14 @@ fn ErrorBanner() -> Element {
     }
 }
 
-/// Lists the projects of `root`, then reads their Git states in the
-/// background, a few at a time.
+/// Lists the projects of `root`, selects `select` if it is one of them,
+/// then reads their Git states in the background, a few at a time.
 fn reload_projects(
     services: Services,
     mut state: Signal<AppState>,
     mut projects: Signal<ProjectList>,
     root: PathBuf,
+    select: Option<PathBuf>,
 ) {
     spawn(async move {
         let list = services.list_projects.clone();
@@ -211,6 +224,9 @@ fn reload_projects(
         };
         let paths: Vec<PathBuf> = found.iter().map(|p| p.path().to_path_buf()).collect();
         let generation = projects.write().set_projects(found);
+        if let Some(path) = select {
+            projects.write().select(&path);
+        }
         let limit = Arc::new(Semaphore::new(GIT_PARALLELISM));
         for path in paths {
             let limit = limit.clone();

@@ -22,7 +22,7 @@ struct Drag {
 #[component]
 pub fn ProjectListView() -> Element {
     let services = use_context::<Services>();
-    let state = use_context::<Signal<AppState>>();
+    let mut state = use_context::<Signal<AppState>>();
     let mut projects = use_context::<Signal<ProjectList>>();
     let mut drag = use_signal(|| None::<Drag>);
 
@@ -83,7 +83,16 @@ pub fn ProjectListView() -> Element {
                     {row(entry, false)}
                 }
             }
-            div { class: "list-footer", "{count}" }
+            div { class: "list-footer",
+                span { class: "count", "{count}" }
+                button {
+                    class: "icon add",
+                    title: "Neues Projekt anlegen…",
+                    aria_label: "Neues Projekt anlegen",
+                    onclick: move |_| state.write().open_new_project(),
+                    "+"
+                }
+            }
         }
     }
 }

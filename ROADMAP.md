@@ -9,6 +9,7 @@
 - [x] README rendering: GitHub Markdown, sanitized HTML, relative images, heading anchors, local links open with the default app, web links in the browser, GitHub alerts, plain-text READMEs
 - [x] Every Markdown file in the project's top level as a tab (README, CLAUDE.md, then by name)
 - [x] Git status line for the selected project: upstream ahead/behind, changes by kind, stashes, last commit
+- [x] Create a project from the list: clone a repository (asks for credentials Git needs), new Git repository or empty folder
 - [x] Configurable tools with `{path}` / `{name}` placeholders, "Im Dateimanager öffnen"
 - [x] Settings: root folder, tools (add, edit, reorder, remove, restore defaults)
 - [x] Root folder from the command line as session override

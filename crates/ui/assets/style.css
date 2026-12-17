@@ -164,7 +164,18 @@ code {
   white-space: nowrap;
 }
 .git .dirty { color: var(--dirty); font-size: 12px; }
-.list-footer { padding: 6px 12px; color: var(--fg-muted); font-size: 11px; border-top: 1px solid var(--border); }
+.list-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  color: var(--fg-muted);
+  font-size: 11px;
+  border-top: 1px solid var(--border);
+}
+.list-footer .count { flex: 1; }
+.list-footer button.add { font-size: 16px; line-height: 1; padding: 2px 8px; color: var(--fg-muted); }
+.list-footer button.add:hover:not(:disabled) { color: var(--fg); background: var(--bg-hover); }
 
 /* Right column */
 .detail { flex: 1; display: flex; flex-direction: column; min-width: 0; }
@@ -327,3 +338,51 @@ table.tools td.row-actions { white-space: nowrap; width: 1%; }
 .project-list.dragging, .project-list.dragging .project { cursor: grabbing; }
 .project.dragged { background: var(--selected); outline: 1px dashed var(--accent); outline-offset: -1px; }
 .pin-separator { height: 1px; background: var(--border); margin: 6px 10px; list-style: none; }
+
+/* Dialog that creates a project */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 10;
+}
+.dialog {
+  width: min(560px, calc(100% - 32px));
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  padding: 18px 20px 16px;
+}
+.dialog h2 { font-size: 16px; margin: 0 0 14px; }
+.dialog .kinds { display: flex; gap: 6px; margin-bottom: 14px; }
+.dialog .kind {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-panel);
+  cursor: pointer;
+}
+.dialog .kind:hover { background: var(--bg-hover); }
+.dialog .kind.active { border-color: var(--accent); background: var(--selected); }
+.dialog .kind input { width: auto; margin: 0; accent-color: var(--accent); }
+.dialog .field { display: block; }
+.dialog .field-label { display: block; color: var(--fg-muted); margin-bottom: 4px; }
+.dialog .preview { margin: 8px 0 0; min-height: 1.4em; word-break: break-all; }
+.dialog .preview .path { color: var(--fg); }
+.dialog .preview.invalid { color: var(--danger); }
+.dialog .dialog-error { margin: 12px 0 0; white-space: pre-wrap; word-break: break-word; }
+.dialog-buttons { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.dialog-buttons .spacer { flex: 1; }
+.dialog-buttons .busy { color: var(--fg-muted); }
+.dialog .credential h3 { font-size: 14px; margin: 0 0 6px; }
+.dialog .credential .prompt { margin: 0 0 10px; white-space: pre-wrap; word-break: break-word; }
+.dialog .credential .hint { margin: 8px 0 0; }

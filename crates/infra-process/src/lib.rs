@@ -1,9 +1,15 @@
-//! Adapter that starts external programs.
+//! Adapters that start external programs: tools and `git clone`.
 
-use application::{LaunchError, SystemLauncher};
+mod askpass;
+
+pub use askpass::run_askpass;
+
+use application::{CloneError, CredentialPrompter, LaunchError, RepositoryCloner, SystemLauncher};
+use askpass::Bridge;
 use domain::LaunchCommand;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Starts programs as independent processes, without waiting for them.
 #[derive(Debug, Clone, Copy, Default)]
@@ -38,6 +44,82 @@ impl SystemLauncher for ProcessLauncher {
             program: path.display().to_string(),
             source,
         })
+    }
+}
+
+/// Clones with the `git` command line, so the user's Git configuration
+/// applies: SSH agent, credential helpers, proxies. What these do not
+/// provide, Git and SSH ask through the askpass program, which hands the
+/// question to the [`CredentialPrompter`].
+#[derive(Debug, Clone, Default)]
+pub struct GitCloner {
+    askpass: Option<PathBuf>,
+}
+
+impl GitCloner {
+    /// `askpass` is this program, which [`run_askpass`] turns into the
+    /// askpass helper. Without it, a clone that needs credentials fails.
+    pub fn new(askpass: Option<PathBuf>) -> Self {
+        Self { askpass }
+    }
+}
+
+impl RepositoryCloner for GitCloner {
+    fn clone_repository(
+        &self,
+        url: &str,
+        target: &Path,
+        prompter: &dyn CredentialPrompter,
+    ) -> Result<(), CloneError> {
+        let git = which::which("git").map_err(|_| CloneError::GitNotFound)?;
+        let mut process = Command::new(git);
+        // `--quiet` leaves only warnings and errors on stderr; `--` keeps a
+        // URL starting with `-` from being read as an option.
+        process
+            .args(["clone", "--quiet", "--"])
+            .arg(url)
+            .arg(target)
+            // Git must never wait for a password typed in a terminal; it
+            // asks through askpass instead. Credential helpers still work.
+            .env("GIT_TERMINAL_PROMPT", "0")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+        if let Some(parent) = target.parent() {
+            process.current_dir(parent);
+        }
+        hide_console_window(&mut process);
+        // Without a bridge Git cannot ask; a clone that needs credentials
+        // then fails with Git's message.
+        let bridge = self
+            .askpass
+            .as_ref()
+            .and_then(|askpass| Bridge::bind().ok().map(|bridge| (bridge, askpass)));
+        if let Some((bridge, askpass)) = &bridge {
+            bridge.configure(&mut process, askpass);
+        }
+        let child = process.spawn().map_err(|err| {
+            CloneError::Failed(format!("„git“ konnte nicht gestartet werden: {err}"))
+        })?;
+        let done = AtomicBool::new(false);
+        let output = std::thread::scope(|scope| {
+            if let Some((bridge, _)) = &bridge {
+                scope.spawn(|| bridge.serve(prompter, &done));
+            }
+            let output = child.wait_with_output();
+            done.store(true, Ordering::Release);
+            output
+        })
+        .map_err(|err| CloneError::Failed(format!("Warten auf „git“ fehlgeschlagen: {err}")))?;
+        if output.status.success() {
+            return Ok(());
+        }
+        let message = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+        Err(CloneError::Failed(if message.is_empty() {
+            format!("git wurde mit {} beendet", output.status)
+        } else {
+            message
+        }))
     }
 }
 

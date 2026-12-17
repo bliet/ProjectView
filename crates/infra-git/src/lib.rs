@@ -1,6 +1,6 @@
 //! Adapter that reads the Git state of project folders with `git2`.
 
-use application::{GitStatusReader, PortError};
+use application::{GitRepositories, GitStatusReader, PortError};
 use domain::{ChangeCounts, CommitSummary, GitDetails, GitStatus, Head, Upstream};
 use git2::{BranchType, ErrorCode, Repository, Status, StatusOptions};
 use std::path::Path;
@@ -30,6 +30,22 @@ impl GitStatusReader for Git2StatusReader {
         read_details(&mut repo)
             .map(Some)
             .map_err(|err| PortError::new(context(), err))
+    }
+}
+
+/// Creates repositories with libgit2, which follows `init.defaultBranch`
+/// from the user's Git configuration.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Git2Repositories;
+
+impl GitRepositories for Git2Repositories {
+    fn init(&self, folder: &Path) -> Result<(), PortError> {
+        Repository::init(folder).map(drop).map_err(|err| {
+            PortError::new(
+                format!("Git-Repository in {} nicht angelegt", folder.display()),
+                err,
+            )
+        })
     }
 }
 

@@ -5,5 +5,7 @@ pub mod assets;
 pub mod documents;
 pub mod git_line;
 pub mod markdown;
+pub mod new_project;
 pub mod projects;
+pub mod prompter;
 pub mod settings_draft;

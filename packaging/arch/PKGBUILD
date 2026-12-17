@@ -13,11 +13,14 @@ depends=(
   'glib2'
   'glibc'
   'gtk3'
+  'libsoup3'
+  'openssl'
   'wayland'
   'webkit2gtk-4.1'
   'xdotool'
   'zlib'
 )
+optdepends=('git: clone repositories into the root folder')
 makedepends=('cargo')
 # The release profile already uses LTO; makepkg's would also apply to the
 # vendored C libraries.

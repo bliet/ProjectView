@@ -8,8 +8,15 @@ publish.workspace = true
 [dependencies]
 application.workspace = true
 domain.workspace = true
+getrandom.workspace = true
 open.workspace = true
 which.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+
+# Runs its own `main`: the test binary is also the askpass program Git
+# starts during the test.
+[[test]]
+name = "askpass"
+harness = false
